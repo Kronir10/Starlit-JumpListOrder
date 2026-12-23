@@ -4,6 +4,12 @@ Reorder and unpin the items pinned in an app's jump list on Windows 11 and 10.
 
 A jump list is the menu you get when you right-click an app on the taskbar. Windows 7 and 8 let you drag pinned items into order. Windows 10 and 11 don't: the only built-in way is to unpin everything and pin it again in the order you want. This tool gives you the drag back.
 
+![Starlit Jump List Order in the Dark theme, showing Steam's pinned games](screenshot-dark.png)
+
+| Light | Nebula |
+|---|---|
+| ![Light theme](screenshot-light.png) | ![Nebula theme](screenshot-nebula.png) |
+
 ## What it does
 
 - Lists the apps that have pinned jump list items, including File Explorer (its list is the same as Quick access).
