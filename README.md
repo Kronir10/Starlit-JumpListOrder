@@ -6,6 +6,10 @@ A jump list is the menu you get when you right-click an app on the taskbar. Wind
 
 ![Starlit Jump List Order in the Nebula theme: a game launcher's pinned games, joined by a line, with a star on the selected one](screenshot-nebula.png)
 
+| Light | Dark |
+|---|---|
+| ![Light theme](screenshot-light.png) | ![Dark theme](screenshot-dark.png) |
+
 | Glass | Void |
 |---|---|
 | ![Glass theme](screenshot-glass.png) | ![Void theme](screenshot-void.png) |
