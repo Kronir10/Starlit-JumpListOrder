@@ -4,11 +4,11 @@ Reorder and unpin the items pinned in an app's jump list on Windows 11 and 10.
 
 A jump list is the menu you get when you right-click an app on the taskbar. Windows 7 and 8 let you drag pinned items into order. Windows 10 and 11 don't: the only built-in way is to unpin everything and pin it again in the order you want. This tool gives you the drag back.
 
-![Starlit Jump List Order in the Dark theme, showing Steam's pinned games](screenshot-dark.png)
+![Starlit Jump List Order in the Nebula theme: a game launcher's pinned games, joined by a line, with a star on the selected one](screenshot-nebula.png)
 
-| Light | Nebula |
+| Glass | Void |
 |---|---|
-| ![Light theme](screenshot-light.png) | ![Nebula theme](screenshot-nebula.png) |
+| ![Glass theme](screenshot-glass.png) | ![Void theme](screenshot-void.png) |
 
 ## What it does
 
@@ -16,7 +16,7 @@ A jump list is the menu you get when you right-click an app on the taskbar. Wind
 - Drag items into order, or use Top / Up / Down / Bottom and A to Z.
 - Unpin items with the X on a row or the Delete key.
 - Nothing changes in Windows until you click **Apply changes**.
-- Light and dark themes, a System option that follows Windows, and Starlit's own Nebula theme.
+- Themes: System (follows Windows), Light, Dark, Nebula, Glass and Void. They match [Starlit Observatory](https://github.com/Kronir10/Starlit-Observatory).
 - Backs up the jump list before every change, checks the result afterwards, and has an **Undo last change** button.
 
 ## Requirements
@@ -45,7 +45,7 @@ To remove it, delete the folder. Backups, the theme choice and the list of apps 
 3. To unpin an item, click the X on its row, or select it and press Delete.
 4. Click **Apply changes**.
 
-The buttons at the top right choose the theme: **System** (follows the Windows light or dark setting, also while the tool is open), **Light**, **Dark** or **Nebula** (black, blue and purple). The choice is remembered.
+The buttons at the top right choose the theme: **System** (follows the Windows light or dark setting, also while the tool is open), **Light**, **Dark**, **Nebula** (black, blue and purple), **Glass** (see-through, with Windows' own blur) or **Void** (black and gray, for OLED screens). Glass needs Windows 11 22H2 or later with **Transparency effects** switched on. Without them it is plain dark blue, and so it is while another window is in use. The choice is remembered.
 
 If you go to another app, refresh or close the window with changes you haven't applied, the tool asks whether to apply or discard them.
 
@@ -87,7 +87,7 @@ Nothing is sent anywhere. The tool writes a log, `JumpListOrder.log`, next to it
 
 ## Build it yourself
 
-The source is seven files plus a build script. Building needs nothing beyond Windows itself: `Build.cmd` uses the C# compiler that ships with the .NET Framework.
+The source is eight files plus a build script. Building needs nothing beyond Windows itself: `Build.cmd` uses the C# compiler that ships with the .NET Framework.
 
 1. Download or clone the source.
 2. Double-click **Build.cmd**.
@@ -100,6 +100,7 @@ The source is seven files plus a build script. Building needs nothing beyond Win
 | `App.cs` | The window's behaviour |
 | `Window.xaml` | The window's layout |
 | `Themes.cs` | The colours of each theme, and following the Windows setting |
+| `Starlight.cs` | The horizon, the faint stars and the line between the items |
 | `App.ico` | The icon |
 | `App.manifest` | Tells Windows the program needs no administrator rights and handles display scaling |
 | `Build.cmd` | Compiles the above into one exe |
@@ -110,7 +111,7 @@ The code keeps to C# 5 because that is what the compiler included with Windows a
 
 - Made by [Kronir](https://github.com/Kronir10).
 - The layout of the undocumented jump list interface was learned from [Open-Shell](https://github.com/Open-Shell/Open-Shell-Menu) (MIT licence), which uses it for the jump lists in its Start menu.
-- The Nebula theme uses Starlit UI's palette, and the Lato font if it is installed. The other themes use Segoe UI.
+- Nebula, Glass and Void use the Lato font if it is installed. Light and Dark use Segoe UI.
 
 ## Licence
 

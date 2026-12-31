@@ -85,6 +85,7 @@ namespace StarlitJump
         private readonly ListBox _pinList;
         private readonly TextBlock _pinEmpty;
         private readonly TextBlock _pinHeading;
+        private readonly TextBlock _pinTotal;
         private readonly Button _topButton;
         private readonly Button _upButton;
         private readonly Button _downButton;
@@ -98,6 +99,7 @@ namespace StarlitJump
         private readonly RadioButton[] _themeButtons;    // in the order of ThemeChoice
         private ThemeChoice _theme;
         private Palette _palette;
+        private bool _glassOn;                  // Windows is drawing its glass behind the window
 
         private List<AppEntry> _allApps;        // every app found
         private List<AppEntry> _shownApps;      // the ones matching the search box
@@ -114,7 +116,7 @@ namespace StarlitJump
         private Point _dragStart;
         private ScrollViewer _scroller;
 
-        private enum Tone { Info, Good, Bad, Note }
+        private enum Tone { Info, Todo, Good, Bad, Note }
 
         public MainUi()
         {
@@ -125,6 +127,9 @@ namespace StarlitJump
                 Window = (Window)XamlReader.Load(layout);
             }
             Window.Title = "Starlit Jump List Order " + Core.Version;
+            Panel sky = (Panel)Window.FindName("HeaderSky");
+            sky.Children.Add(new Horizon());
+            sky.Children.Add(new FaintStars());
             _theme = Themes.LoadChoice();
             ApplyTheme();
             try
@@ -145,6 +150,7 @@ namespace StarlitJump
             _pinList = (ListBox)Window.FindName("PinList");
             _pinEmpty = (TextBlock)Window.FindName("PinEmpty");
             _pinHeading = (TextBlock)Window.FindName("PinHeading");
+            _pinTotal = (TextBlock)Window.FindName("PinTotal");
             _topButton = (Button)Window.FindName("TopButton");
             _upButton = (Button)Window.FindName("UpButton");
             _downButton = (Button)Window.FindName("DownButton");
@@ -159,7 +165,9 @@ namespace StarlitJump
                 (RadioButton)Window.FindName("ThemeSystem"),
                 (RadioButton)Window.FindName("ThemeLight"),
                 (RadioButton)Window.FindName("ThemeDark"),
-                (RadioButton)Window.FindName("ThemeNebula")
+                (RadioButton)Window.FindName("ThemeNebula"),
+                (RadioButton)Window.FindName("ThemeGlass"),
+                (RadioButton)Window.FindName("ThemeVoid")
             };
             _themeButtons[(int)_theme].IsChecked = true;
             for (int i = 0; i < _themeButtons.Length; i++)
@@ -172,6 +180,7 @@ namespace StarlitJump
             {
                 IntPtr handle = new WindowInteropHelper(Window).Handle;
                 Core.SetTitleBar(handle, _palette.IsDark, _palette.Caption, _palette.CaptionText);
+                ApplyGlass();
                 HwndSource source = HwndSource.FromHwnd(handle);
                 if (source != null) source.AddHook(OnWindowMessage);
             };
@@ -185,6 +194,8 @@ namespace StarlitJump
             {
                 if (!SessionEnding && !MayLeave()) e.Cancel = true;
             };
+            Window.Activated += delegate { ApplyBackground(); };
+            Window.Deactivated += delegate { ApplyBackground(); };
             Window.PreviewKeyDown += OnWindowKey;
 
             _refreshButton.Click += delegate { AskAndRefresh(); };
@@ -246,13 +257,44 @@ namespace StarlitJump
             // on the application, not the window, so that tooltips find the colours too
             Themes.Apply(palette, Application.Current.Resources);
             Core.SetTitleBar(new WindowInteropHelper(Window).Handle, palette.IsDark, palette.Caption, palette.CaptionText);
+            ApplyGlass();
         }
 
-        // Windows sends this to every window when its own light or dark setting changes.
+        // The Glass theme has Windows' own blur behind the window. The other themes have none.
+        private void ApplyGlass()
+        {
+            IntPtr window = new WindowInteropHelper(Window).Handle;
+            HwndSource source = (window == IntPtr.Zero) ? null : HwndSource.FromHwnd(window);
+            bool wanted = _theme == ThemeChoice.Glass && Themes.WindowsUsesGlass();
+            if (source != null && (wanted || _glassOn))
+            {
+                _glassOn = Core.SetGlass(source.Handle, wanted);
+                source.CompositionTarget.BackgroundColor = _glassOn ? Colors.Transparent : Colors.Black;
+                if (_glassOn && Window.IsActive)
+                {
+                    Window.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(delegate
+                    {
+                        if (_glassOn && Window.IsActive) Core.WakeGlass(window);
+                    }));
+                }
+            }
+            ApplyBackground();
+        }
+
+        // Glass is see-through only while the window is in use; see Themes.GlassAtRest.
+        private void ApplyBackground()
+        {
+            if (_theme != ThemeChoice.Glass) { Window.Resources.Remove("Bg"); return; }
+            bool clear = _glassOn && Window.IsActive;
+            Window.Resources["Bg"] = Themes.MakeBrush(clear ? Themes.Glass.Colors[0, 1] : Themes.GlassAtRest);
+        }
+
+        // Windows sends this to every window when its own light, dark or transparency setting changes.
         private IntPtr OnWindowMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
             const int WM_SETTINGCHANGE = 0x001A;
             if (message == WM_SETTINGCHANGE && _theme == ThemeChoice.System) ApplyTheme();
+            else if (message == WM_SETTINGCHANGE && _theme == ThemeChoice.Glass && Themes.WindowsUsesGlass() != _glassOn) ApplyGlass();
             return IntPtr.Zero;
         }
 
@@ -267,7 +309,8 @@ namespace StarlitJump
         {
             _statusText.Text = text;
             string key = "TextDim";
-            if (tone == Tone.Good) key = "Good";
+            if (tone == Tone.Todo) key = "Text";
+            else if (tone == Tone.Good) key = "Good";
             else if (tone == Tone.Bad) key = "Bad";
             else if (tone == Tone.Note) key = "Note";
             _statusText.SetResourceReference(TextBlock.ForegroundProperty, key);    // follows a theme change
@@ -305,15 +348,16 @@ namespace StarlitJump
             _resetButton.IsEnabled = changed;
             _undoButton.IsEnabled = !changed && _current != null && Core.HasBackup(_current);
 
+            _pinTotal.Text = (_current == null) ? "" : count + (count == 1 ? " item" : " items");
             if (_current == null)
             {
-                _pinHeading.Text = "PINNED ITEMS";
+                _pinHeading.Text = "Pinned items";
                 _pinEmpty.Text = "Choose an app on the left.";
                 _pinEmpty.Visibility = Visibility.Visible;
             }
             else
             {
-                _pinHeading.Text = "PINNED ITEMS  -  " + (_current.Name ?? "").ToUpper();
+                _pinHeading.Text = "Pinned in " + (_current.Name ?? "this app");
                 if (count == 0)
                 {
                     _pinEmpty.Text = changed
@@ -490,7 +534,7 @@ namespace StarlitJump
             dialog.ShowInTaskbar = false;
             dialog.UseLayoutRounding = true;
             dialog.FontSize = 14;
-            dialog.SetResourceReference(Control.BackgroundProperty, "Bg");
+            dialog.SetResourceReference(Control.BackgroundProperty, "DialogBg");
             dialog.SetResourceReference(Control.ForegroundProperty, "Text");
             dialog.SetResourceReference(Control.FontFamilyProperty, "UiFont");
 
@@ -595,7 +639,7 @@ namespace StarlitJump
             {
                 _pinList.SelectedIndex = to;
                 _pinList.ScrollIntoView(_pins[to]);
-                SetStatus("Order changed. Click Apply changes to save it.", Tone.Note);
+                SetStatus("Order changed. Click Apply changes to save it.", Tone.Todo);
             }
             UpdateState();
         }
@@ -606,7 +650,7 @@ namespace StarlitJump
             PinEntry selected = _pinList.SelectedItem as PinEntry;
             _pins.SortByTitle();
             if (selected != null) _pinList.SelectedIndex = _pins.IndexOf(selected);
-            if (Changed()) SetStatus("Sorted by name. Click Apply changes to save it.", Tone.Note);
+            if (Changed()) SetStatus("Sorted by name. Click Apply changes to save it.", Tone.Todo);
             UpdateState();
         }
 
@@ -621,7 +665,7 @@ namespace StarlitJump
                 if (at > _pins.Count - 1) at = _pins.Count - 1;
                 _pinList.SelectedIndex = at;
             }
-            SetStatus("Removed from the list. Click Apply changes to unpin it in Windows, or Reset to keep it.", Tone.Note);
+            SetStatus("Removed from the list. Click Apply changes to unpin it in Windows, or Reset to keep it.", Tone.Todo);
             UpdateState();
         }
 
@@ -810,7 +854,7 @@ namespace StarlitJump
             {
                 _dragIndex = over;
                 _pinList.SelectedIndex = over;
-                SetStatus("Order changed. Click Apply changes to save it.", Tone.Note);
+                SetStatus("Order changed. Click Apply changes to save it.", Tone.Todo);
             }
         }
     }

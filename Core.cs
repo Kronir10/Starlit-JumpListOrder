@@ -205,6 +205,15 @@ namespace StarlitJump
 
         [DllImport("dwmapi.dll")]
         public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct MARGINS { public int Left, Right, Top, Bottom; }
+
+        [DllImport("dwmapi.dll")]
+        public static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref MARGINS margins);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr SendMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam);
     }
 
     // ------------------------------------------------------------------ data shown in the window
@@ -236,6 +245,7 @@ namespace StarlitJump
     public sealed class PinEntry : INotifyPropertyChanged
     {
         private int _position;
+        private bool _isLast;
         private object _icon;
 
         public string Title { get; set; }
@@ -247,6 +257,13 @@ namespace StarlitJump
         {
             get { return _position; }
             set { if (_position != value) { _position = value; Raise("Position"); } }
+        }
+
+        // the constellation line ends here
+        public bool IsLast
+        {
+            get { return _isLast; }
+            set { if (_isLast != value) { _isLast = value; Raise("IsLast"); } }
         }
 
         public object Icon
@@ -268,7 +285,11 @@ namespace StarlitJump
     {
         public void Renumber()
         {
-            for (int i = 0; i < Count; i++) this[i].Position = i + 1;
+            for (int i = 0; i < Count; i++)
+            {
+                this[i].Position = i + 1;
+                this[i].IsLast = i == Count - 1;
+            }
         }
 
         public bool MoveTo(int from, int to)
@@ -841,7 +862,7 @@ namespace StarlitJump
 
     public static class Core
     {
-        public const string Version = "1.0";
+        public const string Version = "1.1";
         public static string LogPath = "";
         public static int UnknownPinnedLists = 0;   // lists with pins whose app could not be worked out
 
@@ -1811,6 +1832,37 @@ namespace StarlitJump
                 Native.DwmSetWindowAttribute(hwnd, 36, ref textColor, 4);
             }
             catch { }
+        }
+
+        // Puts Windows' own blurred glass behind the window, or takes it away. False when there is none to be had:
+        // it needs Windows 11 22H2 or later.
+        public static bool SetGlass(IntPtr hwnd, bool wanted)
+        {
+            if (hwnd == IntPtr.Zero) return false;
+            try
+            {
+                int kind = wanted ? 3 : 1;      // 3: the blurred kind, 1: none
+                bool on = Native.DwmSetWindowAttribute(hwnd, 38, ref kind, 4) == 0 && wanted;
+                int edge = on ? -1 : 0;         // -1: under the whole window
+                Native.MARGINS margins = new Native.MARGINS();
+                margins.Left = margins.Right = margins.Top = margins.Bottom = edge;
+                if (Native.DwmExtendFrameIntoClientArea(hwnd, ref margins) != 0) on = false;
+                return on;
+            }
+            catch (Exception ex)
+            {
+                Log("ERROR in glass: " + ex.Message);
+                return false;
+            }
+        }
+
+        // Windows draws new glass gray until the window is next clicked. This tells it the window is in use.
+        public static void WakeGlass(IntPtr hwnd)
+        {
+            const int WM_NCACTIVATE = 0x0086;
+            if (hwnd == IntPtr.Zero) return;
+            Native.SendMessage(hwnd, WM_NCACTIVATE, IntPtr.Zero, IntPtr.Zero);
+            Native.SendMessage(hwnd, WM_NCACTIVATE, new IntPtr(1), IntPtr.Zero);
         }
 
         // "#RRGGBB" as Windows wants it, 0x00BBGGRR

@@ -1,7 +1,7 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Starlit Jump List Order"
-        Width="920" Height="640" MinWidth="800" MinHeight="480"
+        Width="920" Height="680" MinWidth="800" MinHeight="500"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}"
         FontFamily="{DynamicResource UiFont}" FontSize="14"
@@ -232,7 +232,7 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="TextBox">
                         <Border x:Name="Box" Background="{DynamicResource Field}" BorderBrush="{DynamicResource FieldEdge}" BorderThickness="1" CornerRadius="5">
-                            <ScrollViewer x:Name="PART_ContentHost" Margin="8,0,8,0" VerticalAlignment="Center" Focusable="False"/>
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="29,0,8,0" VerticalAlignment="Center" Focusable="False"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsKeyboardFocused" Value="True">
@@ -253,7 +253,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border x:Name="Back" Background="Transparent" CornerRadius="5" Padding="10,0,10,0" Margin="0,1,0,1">
+                        <Border x:Name="Back" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6" Padding="9,0,9,0" Margin="0,1,0,1">
                             <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -261,7 +261,52 @@
                                 <Setter TargetName="Back" Property="Background" Value="{DynamicResource Hover}"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Back" Property="Background" Value="{DynamicResource Selection}"/>
+                                <Setter TargetName="Back" Property="Background" Value="{DynamicResource RowSel}"/>
+                                <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource RowSelEdge}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource SelText}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- a pinned item: with its place on the constellation line in Nebula, Glass and Void -->
+        <Style x:Key="PinItem" TargetType="ListBoxItem" BasedOn="{StaticResource Row}">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <DockPanel Background="Transparent">
+                            <Grid DockPanel.Dock="Left" Width="34" Visibility="{DynamicResource RailShown}">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Rectangle x:Name="LineUp" Grid.Row="0" Width="1" Fill="{DynamicResource RailLine}"/>
+                                <Rectangle x:Name="LineDown" Grid.Row="1" Width="1" Fill="{DynamicResource RailLine}"/>
+                                <Ellipse x:Name="Dot" Grid.RowSpan="2" Width="5" Height="5" Fill="{DynamicResource RailKnot}"/>
+                                <Ellipse x:Name="Shine" Grid.RowSpan="2" Width="32" Height="32" Fill="{DynamicResource RailGlow}" Visibility="Hidden"/>
+                                <Path x:Name="Star" Grid.RowSpan="2" Data="M8,0 Q9,7 16,8 Q9,9 8,16 Q7,9 0,8 Q7,7 8,0 Z" Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center" Fill="White" Visibility="Hidden"/>
+                            </Grid>
+                            <Border x:Name="Back" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="6" Padding="9,0,9,0" Margin="0,1,0,1">
+                                <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Center"/>
+                            </Border>
+                        </DockPanel>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Position}" Value="1">
+                                <Setter TargetName="LineUp" Property="Visibility" Value="Hidden"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsLast}" Value="True">
+                                <Setter TargetName="LineDown" Property="Visibility" Value="Hidden"/>
+                            </DataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Back" Property="Background" Value="{DynamicResource Hover}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Back" Property="Background" Value="{DynamicResource RowSel}"/>
+                                <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource RowSelEdge}"/>
+                                <Setter TargetName="Dot" Property="Visibility" Value="Hidden"/>
+                                <Setter TargetName="Shine" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Star" Property="Visibility" Value="Visible"/>
                                 <Setter Property="Foreground" Value="{DynamicResource SelText}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -342,57 +387,61 @@
 
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="2"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <Rectangle Grid.Row="0" Fill="{DynamicResource TopLine}"/>
-
-        <Grid Grid.Row="1" Margin="22,16,22,14">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <StackPanel Grid.Column="0">
-                <TextBlock Text="Jump List Order" FontSize="22" FontWeight="SemiBold"/>
-                <TextBlock Text="Reorder or unpin the items you have pinned in an app's jump list." Margin="0,3,0,0" Foreground="{DynamicResource TextDim}" TextTrimming="CharacterEllipsis"/>
-            </StackPanel>
-            <Border Grid.Column="1" VerticalAlignment="Top" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="6" Padding="2">
-                <StackPanel Orientation="Horizontal" KeyboardNavigation.DirectionalNavigation="Contained">
+        <!-- App.cs puts the horizon and the faint stars in here -->
+        <Grid x:Name="HeaderSky" IsHitTestVisible="False"/>
+        <Border Background="{DynamicResource HeaderBack}" Padding="{DynamicResource HeaderPad}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" KeyboardNavigation.DirectionalNavigation="Contained">
                     <RadioButton x:Name="ThemeSystem" Style="{StaticResource Segment}" Content="System" AutomationProperties.Name="System theme" ToolTip="Follow the Windows light or dark setting"/>
                     <RadioButton x:Name="ThemeLight" Style="{StaticResource Segment}" Content="Light" AutomationProperties.Name="Light theme"/>
                     <RadioButton x:Name="ThemeDark" Style="{StaticResource Segment}" Content="Dark" AutomationProperties.Name="Dark theme"/>
                     <RadioButton x:Name="ThemeNebula" Style="{StaticResource Segment}" Content="Nebula" AutomationProperties.Name="Nebula theme" ToolTip="Starlit's black, blue and purple"/>
+                    <RadioButton x:Name="ThemeGlass" Style="{StaticResource Segment}" Content="Glass" AutomationProperties.Name="Glass theme" ToolTip="See-through, with Windows' own blur"/>
+                    <RadioButton x:Name="ThemeVoid" Style="{StaticResource Segment}" Content="Void" AutomationProperties.Name="Void theme" ToolTip="Black and gray, for OLED screens"/>
                 </StackPanel>
-            </Border>
-        </Grid>
+                <StackPanel Orientation="Horizontal">
+                    <Canvas Width="28" Height="34" Margin="0,0,12,0">
+                        <Rectangle Canvas.Top="3" Width="28" Height="28" RadiusX="6.5" RadiusY="6.5" Fill="{DynamicResource Accent}"/>
+                        <Path Data="M7.5,12 H20.5 M7.5,17 H16 M7.5,22 H18.5" Stroke="{DynamicResource OnAccent}" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    </Canvas>
+                    <TextBlock Text="Jump List Order" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <Rectangle Grid.Row="1" Height="{DynamicResource TopLineHeight}" Fill="{DynamicResource TopLine}"/>
+        <TextBlock Grid.Row="2" Margin="{DynamicResource IntroPad}" Text="Reorder or unpin the items you have pinned in an app's jump list." Foreground="{DynamicResource TextDim}" TextTrimming="CharacterEllipsis"/>
 
-        <Grid Grid.Row="2" Margin="22,0,22,0">
+        <Grid Grid.Row="3" Margin="22,0,22,14">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="280"/>
-                <ColumnDefinition Width="14"/>
+                <ColumnDefinition Width="12"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
             <!-- apps -->
             <Border Grid.Column="0" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="7" Padding="12,10,8,8">
                 <DockPanel>
-                    <Grid DockPanel.Dock="Top" Margin="0,0,4,0">
-                        <TextBlock Text="APPS" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Heading}" VerticalAlignment="Center"/>
+                    <Grid DockPanel.Dock="Top" Margin="0,0,4,10" Height="26">
+                        <TextBlock Text="Apps" Margin="2,0,0,0" FontSize="16.5" FontWeight="SemiBold" Foreground="{DynamicResource Heading}" VerticalAlignment="Center"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <Button x:Name="AddButton" Style="{StaticResource BtnQuiet}" Content="Add app..." ToolTip="Pick a program or its shortcut if the app isn't listed"/>
                             <Button x:Name="RefreshButton" Style="{StaticResource BtnQuiet}" Content="Refresh" ToolTip="Look for apps and pinned items again (F5)"/>
                         </StackPanel>
                     </Grid>
-                    <Rectangle DockPanel.Dock="Top" Height="1" Margin="0,6,4,10" Fill="{DynamicResource HeadingLine}"/>
                     <Grid DockPanel.Dock="Top" Margin="0,0,4,8">
-                        <TextBox x:Name="SearchBox" Style="{StaticResource Search}"/>
-                        <TextBlock x:Name="SearchHint" Text="Search apps" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Hint}" IsHitTestVisible="False"/>
+                        <TextBox x:Name="SearchBox" Style="{StaticResource Search}" AutomationProperties.Name="Search apps"/>
+                        <Path Data="M9,5 A4,4 0 1 1 1,5 A4,4 0 1 1 9,5 M8,8 L12,12" Stroke="{DynamicResource Hint}" StrokeThickness="1.5" Margin="10,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                        <TextBlock x:Name="SearchHint" Text="Search apps" Margin="31,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Hint}" IsHitTestVisible="False"/>
                     </Grid>
                     <Grid>
-                        <ListBox x:Name="AppList" Style="{StaticResource Rows}" ItemTemplate="{StaticResource AppRow}"/>
+                        <ListBox x:Name="AppList" Style="{StaticResource Rows}" ItemTemplate="{StaticResource AppRow}" AutomationProperties.Name="Apps"/>
                         <TextBlock x:Name="AppEmpty" Text="Looking for apps with pinned items..." Margin="4,8,8,0" TextWrapping="Wrap" Foreground="{DynamicResource TextDim}" VerticalAlignment="Top" IsHitTestVisible="False"/>
                     </Grid>
                 </DockPanel>
@@ -401,10 +450,10 @@
             <!-- pinned items -->
             <Border Grid.Column="2" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="7" Padding="12,10,8,8">
                 <DockPanel>
-                    <Grid DockPanel.Dock="Top" Margin="0,0,4,0" Height="24">
-                        <TextBlock x:Name="PinHeading" Text="PINNED ITEMS" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource Heading}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                    </Grid>
-                    <Rectangle DockPanel.Dock="Top" Height="1" Margin="0,6,4,10" Fill="{DynamicResource HeadingLine}"/>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,8,10" Height="26">
+                        <TextBlock x:Name="PinTotal" DockPanel.Dock="Right" Margin="12,0,0,0" FontSize="12" Foreground="{DynamicResource TextDim}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="PinHeading" Margin="2,0,0,0" Text="Pinned items" FontSize="16.5" FontWeight="SemiBold" Foreground="{DynamicResource Heading}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    </DockPanel>
                     <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,4,8">
                         <Button x:Name="TopButton" Style="{StaticResource Btn}" Margin="0,0,6,0" ToolTip="Move to the top">
                             <StackPanel Orientation="Horizontal">
@@ -433,24 +482,26 @@
                         <Button x:Name="SortButton" Style="{StaticResource Btn}" Content="A to Z" ToolTip="Sort by name"/>
                     </StackPanel>
                     <Grid>
-                        <ListBox x:Name="PinList" Style="{StaticResource Rows}" ItemTemplate="{StaticResource PinRow}"/>
+                        <ListBox x:Name="PinList" Style="{StaticResource Rows}" Margin="{DynamicResource RailPad}" ItemContainerStyle="{StaticResource PinItem}" ItemTemplate="{StaticResource PinRow}" AutomationProperties.Name="Pinned items"/>
                         <TextBlock x:Name="PinEmpty" Text="Choose an app on the left." Margin="4,8,8,0" TextWrapping="Wrap" Foreground="{DynamicResource TextDim}" VerticalAlignment="Top" IsHitTestVisible="False"/>
                     </Grid>
                 </DockPanel>
             </Border>
         </Grid>
 
-        <Grid Grid.Row="3" Margin="22,14,22,18">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <TextBlock x:Name="StatusText" Grid.Column="0" Text="" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" Foreground="{DynamicResource TextDim}"/>
-            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                <Button x:Name="UndoButton" Style="{StaticResource Btn}" Content="Undo last change" Margin="0,0,8,0" ToolTip="Put back the pins from before the last change to this app"/>
-                <Button x:Name="ResetButton" Style="{StaticResource Btn}" Content="Reset" Margin="0,0,8,0" ToolTip="Go back to the order Windows has now"/>
-                <Button x:Name="ApplyButton" Style="{StaticResource BtnPrimary}" Content="Apply changes"/>
-            </StackPanel>
-        </Grid>
+        <Border Grid.Row="4" Background="{DynamicResource Header}" BorderBrush="{DynamicResource Edge}" BorderThickness="0,1,0,0" Padding="22,10,22,10">
+            <Grid MinHeight="38">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="StatusText" Grid.Column="0" Text="" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" Foreground="{DynamicResource TextDim}"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="UndoButton" Style="{StaticResource Btn}" Content="Undo last change" Margin="0,0,8,0" ToolTip="Put back the pins from before the last change to this app"/>
+                    <Button x:Name="ResetButton" Style="{StaticResource Btn}" Content="Reset" Margin="0,0,8,0" ToolTip="Go back to the order Windows has now"/>
+                    <Button x:Name="ApplyButton" Style="{StaticResource BtnPrimary}" Content="Apply changes"/>
+                </StackPanel>
+            </Grid>
+        </Border>
     </Grid>
 </Window>
